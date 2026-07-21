@@ -170,6 +170,24 @@ def test_check_dangerous_patterns_onload():
         _check_dangerous_patterns("onload=fetch('x')", "test")
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        "monthly = 12",
+        "SUM(CASE WHEN monthly = 12 THEN 1 END)",
+        "online = 1",
+        "on_hand = 5",
+        "onboarding = true",
+        "contribution = 5",
+        "season = 4",
+    ],
+)
+def test_check_dangerous_patterns_no_false_positive_on_equals(value):
+    """Legitimate expressions/filters where a word merely contains or starts
+    with ``on`` followed by ``=`` must not be flagged as event handlers."""
+    _check_dangerous_patterns(value, "test")
+
+
 # --- _check_sql_patterns tests ---
 
 
