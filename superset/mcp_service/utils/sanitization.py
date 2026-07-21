@@ -225,6 +225,30 @@ def _strip_html_tags(value: str) -> str:
 _DANGEROUS_URL_SCHEME_RE = re.compile(r"\b(javascript|vbscript|data):", re.IGNORECASE)
 
 
+# HTML event-handler attributes (``onclick=``, ``onerror=``, ...). The name is
+# anchored with ``\b`` and matched against the known set of ``on*`` handlers so
+# ordinary text/SQL such as ``monthly = 12`` or ``online = 1`` (where ``on`` is
+# not itself a handler name) is not mistaken for an event handler. The old
+# ``on\w+\s*=`` pattern false-positived on any word containing ``on`` followed
+# by ``=``.
+_HTML_EVENT_HANDLER_RE = re.compile(
+    r"\bon(?:abort|afterprint|animationend|animationiteration|animationstart|"
+    r"beforeprint|beforeunload|blur|canplay|canplaythrough|change|click|"
+    r"contextmenu|copy|cuechange|cut|dblclick|drag|dragend|dragenter|"
+    r"dragleave|dragover|dragstart|drop|durationchange|emptied|ended|error|"
+    r"focus|focusin|focusout|hashchange|input|invalid|keydown|keypress|keyup|"
+    r"load|loadeddata|loadedmetadata|loadstart|message|mousedown|mouseenter|"
+    r"mouseleave|mousemove|mouseout|mouseover|mouseup|mousewheel|offline|"
+    r"online|pagehide|pageshow|paste|pause|play|playing|pointercancel|"
+    r"pointerdown|pointerenter|pointerleave|pointermove|pointerout|"
+    r"pointerover|pointerup|popstate|progress|ratechange|reset|resize|scroll|"
+    r"search|seeked|seeking|select|show|stalled|storage|submit|suspend|"
+    r"timeupdate|toggle|touchcancel|touchend|touchmove|touchstart|"
+    r"transitionend|unload|volumechange|waiting|wheel)\b\s*=",
+    re.IGNORECASE,
+)
+
+
 def _check_dangerous_url_scheme(value: str, field_name: str) -> None:
     """Raise if ``value`` contains a ``javascript:`` / ``vbscript:`` / ``data:``
     URL scheme."""
@@ -256,9 +280,7 @@ def _check_dangerous_patterns(value: str, field_name: str) -> None:
     """
     _check_dangerous_url_scheme(value, field_name)
 
-    # NOTE: this regex false-positives on SQL like ``monthly = 12`` (matches
-    # ``on``+``thly``+``=``); ``sanitize_sql_expression`` skips this check.
-    if re.search(r"on\w+\s*=", value, re.IGNORECASE):
+    if _HTML_EVENT_HANDLER_RE.search(value):
         raise ValueError(f"{field_name} contains potentially malicious event handler")
 
 
